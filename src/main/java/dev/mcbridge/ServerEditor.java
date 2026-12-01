@@ -8,6 +8,7 @@ import java.nio.ByteBuffer;
 import java.nio.charset.CharacterCodingException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AtomicMoveNotSupportedException;
+import java.nio.file.DirectoryNotEmptyException;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
@@ -24,9 +25,10 @@ import java.util.Locale;
 import java.util.stream.Stream;
 
 /**
- * Lists, reads and changes text files inside the server folder, for ops. The permission check is done
- * by the caller (ServerApi); this class keeps every path inside the root, refuses the few paths that
- * would let a client change MC Bridge's own limits, and backs up a file before changing it.
+ * Lists, reads, changes and deletes files inside the server folder, for ops. The permission check is
+ * done by the caller (ServerApi); this class keeps every path inside the root, refuses the few paths that
+ * would let a client change MC Bridge's own limits, and backs up a file before changing it. A deleted
+ * file is moved to the backups.
  * Uses no Minecraft classes. Runs off the server thread.
  */
 final class ServerEditor {
@@ -132,6 +134,60 @@ final class ServerEditor {
         return save(base, file, before, content);
     }
 
+    /**
+     * Deletes one file, by moving it to the backup folder, or one empty folder. Mod jars need the same
+     * permission as uploading them, and the only MC Bridge jar in the mods folder stays.
+     */
+    static synchronized JsonObject delete(Path root, JsonObject args, boolean fullOp, boolean mayChangeMods)
+            throws IOException {
+        Path base = realRoot(root);
+        String given = text(args, "path");
+        Path file = resolve(base, given);
+        // resolve() follows links, so look at the name as given: deleting must not hit the link's target.
+        if (Files.isSymbolicLink(base.resolve(given.trim().replace('\\', '/')))) {
+            throw new IllegalArgumentException("that is a link: links cannot be deleted");
+        }
+        checkProtected(base, file, fullOp);
+        if (!Files.exists(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("no such file on the server");
+        }
+        String rel = relative(base, file);
+        JsonObject o = new JsonObject();
+        o.addProperty("path", rel);
+        if (Files.isDirectory(file, LinkOption.NOFOLLOW_LINKS)) {
+            try {
+                Files.delete(file);
+            } catch (DirectoryNotEmptyException e) {
+                throw new IllegalArgumentException("the folder is not empty: delete its files one by one first");
+            }
+            o.addProperty("deleted", true);
+            return o;
+        }
+        if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) {
+            throw new IllegalArgumentException("that is not an ordinary file");
+        }
+        if (ModUpload.isLive(file)) throw new IllegalArgumentException("a mod upload in progress cannot be changed");
+        Path relPath = base.relativize(file);
+        boolean modJar = relPath.getNameCount() > 1 && relPath.getName(0).toString().equalsIgnoreCase("mods")
+                && file.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar");
+        if (modJar) {
+            if (!mayChangeMods) {
+                throw new IllegalArgumentException("deleting a mod jar needs modUpload = true and permission level 4");
+            }
+            if (ModUpload.isOnlyBridge(file)) {
+                throw new IllegalArgumentException("that is the only MC Bridge jar there: replace it with a mod "
+                        + "upload instead");
+            }
+        }
+        // resolve() also proves that the backup folder has not been linked to somewhere else.
+        Path backup = resolve(base, BACKUPS + "/" + LocalDateTime.now().format(STAMP) + "/" + rel);
+        Files.createDirectories(backup.getParent());
+        ModUpload.moveAway(file, backup, rel);
+        o.addProperty("deleted", true);
+        o.addProperty("backup", relative(base, backup));
+        return o;
+    }
+
     private static JsonObject save(Path base, Path file, byte[] before, String after) throws IOException {
         byte[] bytes = after.getBytes(StandardCharsets.UTF_8);
         if (bytes.length > MAX_FILE_BYTES) throw new IllegalArgumentException("the result is over the 1 MB limit");
@@ -226,16 +282,23 @@ final class ServerEditor {
      * logs (they hold the record of these changes) and, below permission level 4, the op list.
      */
     private static void checkWritable(Path base, Path file, boolean fullOp) {
+        String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
+        if (name.startsWith("mcbridge") && name.endsWith(".jar")) {
+            throw new IllegalArgumentException("MC Bridge's jar cannot be edited: replace it with a mod upload");
+        }
+        if (name.startsWith(ModUpload.PART_PREFIX)) {
+            throw new IllegalArgumentException("a mod upload in progress cannot be changed");
+        }
+        checkProtected(base, file, fullOp);
+        if (Files.isDirectory(file)) throw new IllegalArgumentException("that is a folder");
+    }
+
+    /** What may be neither changed nor deleted. */
+    private static void checkProtected(Path base, Path file, boolean fullOp) {
         Path rel = base.relativize(file);
         String name = file.getFileName().toString().toLowerCase(Locale.ROOT);
         if ((name.startsWith("mcbridge-server") || name.startsWith("mcbridge-client")) && name.contains(".toml")) {
             throw new IllegalArgumentException("MC Bridge's own settings cannot be changed through MC Bridge");
-        }
-        if (name.startsWith("mcbridge") && name.endsWith(".jar")) {
-            throw new IllegalArgumentException("the MC Bridge mod cannot be changed through MC Bridge");
-        }
-        if (name.startsWith(ModUpload.PART_PREFIX)) {
-            throw new IllegalArgumentException("a mod upload in progress cannot be changed");
         }
         if (rel.getName(0).toString().equalsIgnoreCase(BACKUPS)) {
             throw new IllegalArgumentException("backups are read-only");
@@ -250,7 +313,6 @@ final class ServerEditor {
         if (!fullOp && rel.getNameCount() == 1 && top.equalsIgnoreCase("ops.json")) {
             throw new IllegalArgumentException("only permission level 4 may change ops.json");
         }
-        if (Files.isDirectory(file)) throw new IllegalArgumentException("that is a folder");
     }
 
     private static byte[] load(Path file) throws IOException {

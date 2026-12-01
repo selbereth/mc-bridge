@@ -59,6 +59,9 @@ final class ServerBridge {
         if (!status.has("you_can_edit_files")) {
             throw new IllegalArgumentException("the server's MC Bridge mod is too old for file access: update it");
         }
+        if (op.equals("file_delete") && !status.has("you_can_delete_files")) {
+            throw new IllegalArgumentException("the server's MC Bridge mod is too old to delete files: update it");
+        }
         if (!status.get("you_can_edit_files").getAsBoolean()) {
             throw new IllegalArgumentException("you may not use files on this server: it needs fileAccess = true in "
                     + "mcbridge-server.toml and a high enough op level");
@@ -68,13 +71,15 @@ final class ServerBridge {
         if (args.toString().getBytes(StandardCharsets.UTF_8).length > BridgeNet.MAX_REQUEST_BYTES) {
             throw new IllegalArgumentException("too much text for one request (about 30 KB): use smaller edits");
         }
-        boolean change = op.equals("file_edit") || op.equals("file_write");
+        boolean delete = op.equals("file_delete");
+        boolean change = delete || op.equals("file_edit") || op.equals("file_write");
         if (change) {
-            String refusal = CommandRunner.approve("MC Bridge: change a file on the server?", preview(op, q));
+            String title = "MC Bridge: " + (delete ? "delete" : "change") + " a file on the server?";
+            String refusal = CommandRunner.approve(title, preview(op, q));
             if (refusal != null) {
                 JsonObject o = new JsonObject();
                 o.addProperty("available", true);
-                o.addProperty("written", false);
+                o.addProperty(delete ? "deleted" : "written", false);
                 o.addProperty("note", refusal);
                 return o;
             }
@@ -84,8 +89,42 @@ final class ServerBridge {
             o = request(op, args);
         } catch (IllegalArgumentException e) {
             if (change && e.getMessage().startsWith(NO_ANSWER)) {
-                throw new IllegalArgumentException(e.getMessage() + ". The change may still have been made: read "
+                throw new IllegalArgumentException(e.getMessage() + ". The change may still have been made: look at "
                         + "the file before trying again");
+            }
+            throw e;
+        }
+        o.addProperty("available", true);
+        return o;
+    }
+
+    /** Stops the server so that its host starts it again. The server decides who may; the player approves. */
+    static JsonObject restart() throws Exception {
+        if (!present()) return unavailable();
+        JsonObject status = request("status", new JsonObject());
+        if (!status.has("you_can_restart")) {
+            throw new IllegalArgumentException("the server's MC Bridge mod is too old to restart it: update it");
+        }
+        if (!status.get("you_can_restart").getAsBoolean()) {
+            throw new IllegalArgumentException("you may not restart this server: it must be a dedicated server with "
+                    + "serverRestart = true in mcbridge-server.toml, and you need permission level 4");
+        }
+        String refusal = CommandRunner.approve("MC Bridge: restart the server?",
+                "Everyone is disconnected.\nThe server comes back only if\nits host starts it again.");
+        if (refusal != null) {
+            JsonObject o = new JsonObject();
+            o.addProperty("available", true);
+            o.addProperty("restarting", false);
+            o.addProperty("note", refusal);
+            return o;
+        }
+        JsonObject o;
+        try {
+            o = request("restart", new JsonObject());
+        } catch (IllegalArgumentException e) {
+            if (e.getMessage().startsWith(NO_ANSWER)) {
+                throw new IllegalArgumentException(e.getMessage() + ". It may still be restarting: check before "
+                        + "trying again");
             }
             throw e;
         }
@@ -99,6 +138,7 @@ final class ServerBridge {
         if (path == null || path.isBlank() || path.length() > 200 || !path.equals(visible(path))) {
             throw new IllegalArgumentException("path is missing, too long or has hidden characters");
         }
+        if (op.equals("file_delete")) return "Delete " + path;
         if (op.equals("file_write")) {
             String how = q.get("expected_sha256") == null ? "Create " : "Replace all of ";
             return how + path + "\n" + excerpt("+ ", q.get("content"), 8);

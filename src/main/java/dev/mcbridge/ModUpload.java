@@ -41,7 +41,8 @@ import java.util.zip.ZipFile;
  * Receives a mod jar in pieces and puts it in the server's mods folder. The permission check is done by
  * the caller (ServerApi). The jar is collected in a file that Forge ignores and only becomes a mod once
  * all of it has arrived with the announced SHA-256. A jar it replaces is moved to the backup folder.
- * Nothing is loaded until the server restarts. Uses no Minecraft classes. Runs off the server thread.
+ * Nothing is loaded until the server restarts. MC Bridge's own jar can be replaced too, but only by
+ * another MC Bridge jar. Uses no Minecraft classes. Runs off the server thread.
  */
 final class ModUpload {
     static final long MAX_BYTES = 128L * 1024 * 1024;
@@ -81,9 +82,6 @@ final class ModUpload {
                 || name.codePoints().anyMatch(c -> "/\\:*?\"<>|§".indexOf(c) >= 0
                         || Character.isISOControl(c) || Character.getType(c) == Character.FORMAT);
         if (bad) throw new IllegalArgumentException("not a usable jar file name: it must be a plain name ending in .jar");
-        if (name.toLowerCase(Locale.ROOT).startsWith("mcbridge")) {
-            throw new IllegalArgumentException("the MC Bridge mod cannot be changed through MC Bridge");
-        }
         return name;
     }
 
@@ -175,7 +173,11 @@ final class ModUpload {
 
             Jar jar = inspect(s.part);
             if (jar == null) throw new IllegalArgumentException(s.name + " is not a readable jar file");
-            if (jar.isBridge) throw new IllegalArgumentException("the MC Bridge mod cannot be changed through MC Bridge");
+            // Replacing MC Bridge with anything else would cut off every client, with no way back from here.
+            Jar replaced = old == null ? null : inspect(old);
+            if ((jar.isBridge || replaced != null && replaced.isBridge) && !jar.isWholeBridge) {
+                throw new IllegalArgumentException("the MC Bridge mod can only be replaced by a complete MC Bridge jar");
+            }
             checkDuplicates(mods, old, jar.modIds);
 
             Path backup = null;
@@ -183,7 +185,7 @@ final class ModUpload {
                 backup = ServerEditor.resolve(base, ServerEditor.BACKUPS + "/" + LocalDateTime.now().format(STAMP)
                         + "/mods/" + s.replaces);
                 Files.createDirectories(backup.getParent());
-                moveAway(old, backup, s.replaces);
+                moveAway(old, backup, "mods/" + s.replaces);
             }
             boolean installed = false;
             try {
@@ -209,7 +211,11 @@ final class ModUpload {
             JsonArray ids = new JsonArray();
             jar.modIds.forEach(ids::add);
             o.add("mod_ids", ids);
-            o.addProperty("note", jar.modIds.isEmpty()
+            if (jar.isBridge) o.addProperty("mc_bridge_update", true);
+            o.addProperty("note", jar.isBridge
+                    ? "This is MC Bridge itself. The new version runs after a server restart. If the server does not "
+                            + "start or MC Bridge is missing then, restore the backup by hand."
+                    : jar.modIds.isEmpty()
                     ? "This jar names no Forge mod (no META-INF/mods.toml): check that it is meant for this server. "
                             + "It takes effect after a server restart."
                     : "It takes effect after a server restart. Required dependencies and versions were not checked.");
@@ -237,10 +243,6 @@ final class ModUpload {
             }
             // The real name, in case the one given was a short or differently written form of it.
             checkName(replaced.getFileName().toString());
-            Jar jar = inspect(replaced);
-            if (jar != null && jar.isBridge) {
-                throw new IllegalArgumentException("the MC Bridge mod cannot be changed through MC Bridge");
-            }
         }
         if (Files.exists(target, LinkOption.NOFOLLOW_LINKS)
                 && (replaced == null || !Files.isSameFile(target, replaced))) {
@@ -269,7 +271,35 @@ final class ModUpload {
         }
     }
 
-    private record Jar(Set<String> modIds, boolean isBridge) {}
+    private record Jar(Set<String> modIds, boolean isBridge, boolean isWholeBridge) {}
+
+    /** True for a part file that an upload is still writing. */
+    static synchronized boolean isLive(Path file) {
+        return SESSIONS.values().stream().anyMatch(s -> s.part.getFileName().equals(file.getFileName()));
+    }
+
+    /** True while an upload is still sending. */
+    static synchronized boolean busy() {
+        long old = System.currentTimeMillis() - IDLE_MS;
+        return SESSIONS.values().stream().anyMatch(s -> s.touched >= old);
+    }
+
+    /** True if this is an MC Bridge jar and no complete one lies beside it. */
+    static boolean isOnlyBridge(Path file) throws IOException {
+        Jar jar = inspect(file);
+        if (jar == null || !jar.isBridge) return false;
+        List<Path> beside;
+        try (Stream<Path> files = Files.list(file.getParent())) {
+            beside = files.filter(p -> p.getFileName().toString().toLowerCase(Locale.ROOT).endsWith(".jar"))
+                    .filter(Files::isRegularFile).toList();
+        }
+        for (Path other : beside) {
+            if (Files.isSameFile(other, file)) continue;
+            Jar found = inspect(other);
+            if (found != null && found.isWholeBridge) return false;
+        }
+        return true;
+    }
 
     /** The mods a jar names, or null if it cannot be read as a jar. */
     private static Jar inspect(Path file) {
@@ -291,15 +321,16 @@ final class ModUpload {
                     // A broken mods.toml names no mods.
                 }
             }
-            boolean bridge = ids.contains("mcbridge") || zip.getEntry("dev/mcbridge/McBridge.class") != null;
-            return new Jar(ids, bridge);
+            boolean id = ids.contains("mcbridge");
+            boolean code = zip.getEntry("dev/mcbridge/McBridge.class") != null;
+            return new Jar(ids, id || code, id && code);
         } catch (IOException e) {
             return null;
         }
     }
 
     /** Windows keeps a loaded jar locked, so it cannot be replaced while the server runs there. */
-    private static void moveAway(Path old, Path backup, String name) throws IOException {
+    static void moveAway(Path old, Path backup, String name) throws IOException {
         try {
             try {
                 Files.move(old, backup, StandardCopyOption.ATOMIC_MOVE);
@@ -314,8 +345,9 @@ final class ModUpload {
                 }
             }
         } catch (IOException e) {
-            throw new IllegalArgumentException("could not move mods/" + name + " away, so nothing was changed. A "
-                    + "server on Windows locks the jars it has loaded: stop it and replace this jar by hand");
+            throw new IllegalArgumentException("could not move " + name + " away, so nothing was changed. A "
+                    + "server on Windows locks the files it has open, such as loaded jars: stop it and do this "
+                    + "by hand");
         }
     }
 

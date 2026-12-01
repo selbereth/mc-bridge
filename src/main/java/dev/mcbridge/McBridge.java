@@ -17,12 +17,12 @@ import java.nio.file.Path;
 /**
  * MC Bridge. On a client it runs the local bridge for the MCP connector. On a server it is optional
  * and answers requests from clients, with permissions checked on the server. They only read, except for
- * the op-only file access that the server owner can switch on.
+ * the op-only file access, mod upload and restart that the server owner can switch on.
  */
 @Mod(McBridge.MODID)
 public class McBridge {
     public static final String MODID = "mcbridge";
-    public static final String VERSION = "0.12.0";
+    public static final String VERSION = "0.13.0";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public McBridge() {

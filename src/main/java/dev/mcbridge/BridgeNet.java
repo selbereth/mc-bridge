@@ -107,6 +107,7 @@ final class BridgeNet {
                 }
                 MinecraftServer server = player.server;
                 boolean fullOp = player.hasPermissions(4);
+                boolean mayChangeMods = ServerApi.mayUploadMods(player);
                 String owner = player.getUUID().toString();
                 // Upload pieces must be handled in the order they came.
                 Executor worker = ServerApi.isUploadOp(m.op()) ? UPLOADS : Util.ioPool();
@@ -122,6 +123,7 @@ final class BridgeNet {
                             case "file_read" -> ServerEditor.read(root, args);
                             case "file_edit" -> ServerEditor.edit(root, args, fullOp);
                             case "file_write" -> ServerEditor.write(root, args, fullOp);
+                            case "file_delete" -> ServerEditor.delete(root, args, fullOp, mayChangeMods);
                             case "upload_begin" -> ModUpload.begin(root, owner, args);
                             case "upload_chunk" -> ModUpload.chunk(owner, args);
                             case "upload_finish" -> ModUpload.finish(root, owner, args);
@@ -138,8 +140,13 @@ final class BridgeNet {
                 });
                 return;
             }
-            reply(player, m.id(), answer(() ->
-                    ServerApi.handle(player, m.op(), JsonParser.parseString(m.args()).getAsJsonObject())));
+            JsonObject out = answer(() ->
+                    ServerApi.handle(player, m.op(), JsonParser.parseString(m.args()).getAsJsonObject()));
+            boolean restart = m.op().equals("restart");
+            if (restart) audit(who, m.op(), m.args(), out);
+            reply(player, m.id(), out);
+            // After the reply, so that the player hears of it before being disconnected.
+            if (restart && out.get("ok").getAsBoolean()) player.server.halt(false);
         });
         ctx.setPacketHandled(true);
     }

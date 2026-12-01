@@ -77,7 +77,8 @@ What it can do to your game
   - Commands: a short list of read-only commands is sent right away. Any other
     command shows a Yes/No screen and is sent only if you click Yes.
   - Chat messages also need your Yes.
-  - Changes to server files and mod uploads (see below) also need your Yes.
+  - Changes to and deletion of server files, mod uploads and server restarts
+    (see below) also need your Yes.
   - You can switch all of these screens off, for example to run a bot: set
     "requireApproval = false" in <instance>\config\mcbridge-client.toml.
     Claude then does these things at once, with your permissions. Limits on how
@@ -92,7 +93,7 @@ Server mod (optional)
   You can join servers without installing anything on them. Tools whose names
   start with "server_", and read_ae2_network, need the same jar in the server's
   mods folder (restart the server). They only read, unless the server owner
-  switches on file access or mod upload (below).
+  switches on file access, mod upload or restart (below).
 
   Server owners: by default EVERY player with the mod can read any loaded block's
   contents, and the server's logs and crash reports (these can include other
@@ -114,16 +115,19 @@ Server mod upload (off by default)
   - Restart the server for the mod to load. Dependencies and versions are not
     checked, so a wrong jar can stop the server from starting.
   - A replaced jar is moved to <server>\mcbridge-backups\. A jar that provides a
-    mod already installed is refused unless it replaces that file. There is no
-    delete.
+    mod already installed is refused unless it replaces that file.
   - A server on Windows locks the jars it has loaded, so replacing one fails
     there and changes nothing. Adding a new mod works.
-  - MC Bridge's own jar cannot be uploaded or replaced. Up to 128 MB per jar.
+  - MC Bridge can update itself: upload the new jar with the old one as the file
+    it replaces. Only a complete MC Bridge jar is accepted, but it is not checked
+    that it works. If the server then fails to start, restore the old jar from
+    mcbridge-backups by hand. Up to 128 MB per jar.
 
 Server file access (off by default)
 -----------------------------------
   Set "fileAccess = true" in <world>\serverconfig\mcbridge-server.toml to let
-  ops list, read, create and change text files anywhere in the server folder.
+  ops list, read, create and change text files anywhere in the server folder, and
+  delete files there.
   "fileAccessLevel" is the op level needed (default 4).
 
   - WARNING: this includes scripts, startup files and server.properties with its
@@ -136,13 +140,29 @@ Server file access (off by default)
   - The old file is copied to <server>\mcbridge-backups\ first, and every file
     request that reaches the server is written to its log. Delete old backups
     yourself.
-  - Off limits: changing MC Bridge's settings, jar, .mcp.json or backups, the logs folder, and anything in the mcbridge token folder. Only
-    level 4 may change ops.json. Someone who can edit scripts or startup files
+  - Off limits: changing MC Bridge's settings, .mcp.json or backups, the logs
+    folder, and anything in the mcbridge token folder. Only level 4 may change or
+    delete ops.json. Someone who can edit scripts or startup files
     could still get around these limits. Nothing outside the server folder is reachable.
     Links that lead outside it are refused.
-  - Text files only (UTF-8, up to 1 MB). No deleting or renaming. About 30 KB of
-    text per change.
+  - Reading and editing: text files only (UTF-8, up to 1 MB), about 30 KB of
+    text per change. No renaming.
+  - Deleting: one file of any kind, or one empty folder, per request. A file is
+    moved to mcbridge-backups, so it still uses disk space. Deleting a jar in
+    mods also needs modUpload and level 4. The only MC Bridge jar there stays.
   - In single player and LAN worlds the "server folder" is your instance folder.
+
+Server restart (off by default)
+-------------------------------
+  Set "serverRestart = true" in <world>\serverconfig\mcbridge-server.toml to let
+  players with permission level 4 restart a dedicated server.
+
+  - MC Bridge only stops the server (it saves first). Something else must start
+    it again: a Docker restart policy such as "unless-stopped" or "always" (not
+    "on-failure"), a hosting panel, or a loop in the start script. Without that
+    the server stays down.
+  - Everyone is disconnected, with no countdown. The player asking gets a Yes/No
+    screen unless they switched it off.
 
 Privacy
 -------

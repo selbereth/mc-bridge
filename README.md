@@ -3,8 +3,8 @@
 An MCP server and Forge mod that let Claude see a running Minecraft 1.20.1 game:
 blocks, entities, inventory, recipes, quests, AE2 screens, screenshots, logs and
 crash reports. It can also highlight blocks and, when asked, control the player.
-On servers that switch it on, ops can also read and change files in the server
-folder, and upload mod jars.
+On servers that switch it on, ops can also read, change and delete files in the
+server folder, upload mod jars (including a new MC Bridge) and restart the server.
 
 ## Install
 

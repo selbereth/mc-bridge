@@ -20,6 +20,7 @@ final class BridgeConfig {
     static final ForgeConfigSpec.BooleanValue FILE_ACCESS;
     static final ForgeConfigSpec.IntValue FILE_ACCESS_LEVEL;
     static final ForgeConfigSpec.BooleanValue MOD_UPLOAD;
+    static final ForgeConfigSpec.BooleanValue SERVER_RESTART;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -38,7 +39,7 @@ final class BridgeConfig {
         NON_OP_LOGS = b.comment("Let non-ops read the server logs and crash reports. These can show other players'",
                         "chat, names, commands and positions. IPv4 addresses are masked.")
                 .define("nonOpLogs", true);
-        FILE_ACCESS = b.comment("Let ops list, read, create and change text files in the server folder through MC Bridge.",
+        FILE_ACCESS = b.comment("Let ops list, read, create, change and delete files in the server folder through MC Bridge.",
                         "This includes configs, scripts and server.properties with its passwords. Whoever can change",
                         "these files can in effect run code on the server, so only switch it on if you trust every op",
                         "at the level below.")
@@ -46,14 +47,19 @@ final class BridgeConfig {
         FILE_ACCESS_LEVEL = b.comment("Permission level needed for fileAccess. Never lower than opLevel.")
                 .defineInRange("fileAccessLevel", 4, 2, 4);
         MOD_UPLOAD = b.comment("Let players with permission level 4 upload mod jars into the server's mods folder, and replace",
-                        "ones there. A mod can run any code on the server machine, so only switch it on if you trust",
-                        "every such player with that machine.")
+                        "ones there, including MC Bridge itself. With fileAccess they may also delete mod jars. A mod can",
+                        "run any code on the server machine, so only switch it on if you trust every such player with",
+                        "that machine.")
                 .define("modUpload", false);
+        SERVER_RESTART = b.comment("Let players with permission level 4 restart a dedicated server through MC Bridge. MC Bridge",
+                        "only stops it: something else must start it again, such as a Docker restart policy, a hosting",
+                        "panel or a loop in the start script. Without that the server stays down.")
+                .define("serverRestart", false);
         SPEC = b.build();
 
         ForgeConfigSpec.Builder c = new ForgeConfigSpec.Builder();
         REQUIRE_APPROVAL = c.comment("Ask with a Yes/No screen before MC Bridge sends a cheat command or a chat message, changes",
-                        "a file on a server or uploads a mod to it. false lets the AI do all of these at once, with your permissions,",
+                        "or deletes a file on a server, uploads a mod to it or restarts it. false lets the AI do all of these at once, with your permissions,",
                         "for example to run a bot.")
                 .define("requireApproval", true);
         SETUP_CLAUDE = c.comment("Add the MC Bridge MCP server to <instance>/.mcp.json (used by Claude Code) when the game",

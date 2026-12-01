@@ -71,6 +71,8 @@ final class Tools {
             if (Util.isOn(a, "expected_sha256")) p.copy(a, "expected_sha256");
             return mod.post("/server_file_write", p, 90);
         });
+        tools.put("server_delete_file", a -> mod.post("/server_file_delete", required(a, "path"), 90));
+        tools.put("server_restart", a -> mod.post("/server_restart", params(), 90));
         // Longer than the mod's 60s approval wait plus the 20s it waits for the upload.
         tools.put("server_upload_mod", a -> {
             ModClient.Params p = required(a, "path");

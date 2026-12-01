@@ -40,8 +40,8 @@ import java.util.UUID;
 /**
  * What the server answers. Nothing here changes the world, a network or a crafting job, and no command
  * is run. By default every player may read everything; the server config can limit non-ops. The only
- * writes are the file operations in ServerEditor and the mod upload in ModUpload, which are off by
- * default and for ops only. Must only be called on the server thread.
+ * writes are the file operations in ServerEditor and the mod upload in ModUpload, and the only other
+ * action is the restart. All of these are off by default and for ops only. Must only be called on the server thread.
  */
 final class ServerApi {
     private static final long MIN_GAP_MS = 500;
@@ -54,7 +54,10 @@ final class ServerApi {
 
     static JsonObject handle(ServerPlayer player, String op, JsonObject args) {
         boolean isOp = player.hasPermissions(BridgeConfig.OP_LEVEL.get());
-        if (op.equals("status")) return status(isOp, mayEditFiles(player), mayUploadMods(player));
+        if (op.equals("status")) {
+            return status(isOp, mayEditFiles(player), mayUploadMods(player), mayRestart(player));
+        }
+        if (op.equals("restart")) return restart(player);
         checkAccess(player, isOp);
         return switch (op) {
             case "ae2" -> ae2(player, isOp, args);
@@ -79,13 +82,38 @@ final class ServerApi {
     }
 
     /** Always level 4: a mod can do anything on the server. */
-    private static boolean mayUploadMods(ServerPlayer player) {
+    static boolean mayUploadMods(ServerPlayer player) {
         return BridgeConfig.ENABLED.get() && BridgeConfig.MOD_UPLOAD.get() && player.hasPermissions(4);
+    }
+
+    private static boolean mayRestart(ServerPlayer player) {
+        return BridgeConfig.ENABLED.get() && BridgeConfig.SERVER_RESTART.get() && player.server.isDedicatedServer()
+                && player.hasPermissions(4);
+    }
+
+    /** Only checks and answers: the caller stops the server once the reply is on its way. */
+    private static JsonObject restart(ServerPlayer player) {
+        if (!BridgeConfig.ENABLED.get()) throw new IllegalArgumentException("MC Bridge is switched off on this server");
+        if (!BridgeConfig.SERVER_RESTART.get()) {
+            throw new IllegalArgumentException("restart is switched off on this server (serverRestart in "
+                    + "mcbridge-server.toml)");
+        }
+        if (!player.server.isDedicatedServer()) {
+            throw new IllegalArgumentException("only a dedicated server can be restarted");
+        }
+        if (!player.hasPermissions(4)) throw new IllegalArgumentException("restart needs permission level 4");
+        if (ModUpload.busy()) throw new IllegalArgumentException("a mod upload is running: wait until it ends");
+        JsonObject o = new JsonObject();
+        o.addProperty("restarting", true);
+        o.addProperty("note", "The server is saving and stopping. It comes back only if its host starts it again. "
+                + "Players are disconnected: wait a few minutes, then rejoin.");
+        return o;
     }
 
     /** True for the op-only operations on any file in the server folder. */
     static boolean isEditorOp(String op) {
-        return op.equals("file_list") || op.equals("file_read") || op.equals("file_edit") || op.equals("file_write");
+        return op.equals("file_list") || op.equals("file_read") || op.equals("file_edit") || op.equals("file_write")
+                || op.equals("file_delete");
     }
 
     private static boolean mayEditFiles(ServerPlayer player) {
@@ -316,7 +344,7 @@ final class ServerApi {
         }
     }
 
-    private static JsonObject status(boolean isOp, boolean canEdit, boolean canUpload) {
+    private static JsonObject status(boolean isOp, boolean canEdit, boolean canUpload, boolean canRestart) {
         JsonObject o = new JsonObject();
         o.addProperty("version", McBridge.VERSION);
         o.addProperty("enabled", BridgeConfig.ENABLED.get());
@@ -331,6 +359,8 @@ final class ServerApi {
                 BridgeConfig.ENABLED.get() && (isOp || (BridgeConfig.ALLOW_NON_OPS.get() && BridgeConfig.NON_OP_BLOCK_DATA.get())));
         o.addProperty("you_can_edit_files", canEdit);
         o.addProperty("you_can_upload_mods", canUpload);
+        o.addProperty("you_can_delete_files", canEdit);
+        o.addProperty("you_can_restart", canRestart);
         return o;
     }
 
