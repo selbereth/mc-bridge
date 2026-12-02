@@ -87,17 +87,13 @@ final class ServerApi {
     }
 
     private static boolean mayRestart(ServerPlayer player) {
-        return BridgeConfig.ENABLED.get() && BridgeConfig.SERVER_RESTART.get() && player.server.isDedicatedServer()
+        return BridgeConfig.ENABLED.get() && player.server.isDedicatedServer()
                 && player.hasPermissions(4);
     }
 
     /** Only checks and answers: the caller stops the server once the reply is on its way. */
     private static JsonObject restart(ServerPlayer player) {
         if (!BridgeConfig.ENABLED.get()) throw new IllegalArgumentException("MC Bridge is switched off on this server");
-        if (!BridgeConfig.SERVER_RESTART.get()) {
-            throw new IllegalArgumentException("restart is switched off on this server (serverRestart in "
-                    + "mcbridge-server.toml)");
-        }
         if (!player.server.isDedicatedServer()) {
             throw new IllegalArgumentException("only a dedicated server can be restarted");
         }

@@ -164,10 +164,9 @@ Server file access (off by default)
     mods also needs modUpload and level 4. The only MC Bridge jar there stays.
   - In single player and LAN worlds the "server folder" is your instance folder.
 
-Server restart (off by default)
--------------------------------
-  Set "serverRestart = true" in <world>\serverconfig\mcbridge-server.toml to let
-  players with permission level 4 restart a dedicated server.
+Server restart
+--------------
+  Players with permission level 4 can restart a dedicated server.
 
   - MC Bridge only stops the server (it saves first). Something else must start
     it again: a Docker restart policy such as "unless-stopped" or "always" (not

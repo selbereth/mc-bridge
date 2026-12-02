@@ -106,8 +106,8 @@ final class ServerBridge {
             throw new IllegalArgumentException("the server's MC Bridge mod is too old to restart it: update it");
         }
         if (!status.get("you_can_restart").getAsBoolean()) {
-            throw new IllegalArgumentException("you may not restart this server: it must be a dedicated server with "
-                    + "serverRestart = true in mcbridge-server.toml, and you need permission level 4");
+            throw new IllegalArgumentException("you may not restart this server: it must be a dedicated server, "
+                    + "and you need permission level 4");
         }
         String refusal = CommandRunner.approve("MC Bridge: restart the server?",
                 "Everyone is disconnected.\nThe server comes back only if\nits host starts it again.");

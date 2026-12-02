@@ -20,7 +20,6 @@ final class BridgeConfig {
     static final ForgeConfigSpec.BooleanValue FILE_ACCESS;
     static final ForgeConfigSpec.IntValue FILE_ACCESS_LEVEL;
     static final ForgeConfigSpec.BooleanValue MOD_UPLOAD;
-    static final ForgeConfigSpec.BooleanValue SERVER_RESTART;
 
     static {
         ForgeConfigSpec.Builder b = new ForgeConfigSpec.Builder();
@@ -51,10 +50,6 @@ final class BridgeConfig {
                         "run any code on the server machine, so only switch it on if you trust every such player with",
                         "that machine.")
                 .define("modUpload", false);
-        SERVER_RESTART = b.comment("Let players with permission level 4 restart a dedicated server through MC Bridge. MC Bridge",
-                        "only stops it: something else must start it again, such as a Docker restart policy, a hosting",
-                        "panel or a loop in the start script. Without that the server stays down.")
-                .define("serverRestart", false);
         SPEC = b.build();
 
         ForgeConfigSpec.Builder c = new ForgeConfigSpec.Builder();

@@ -22,7 +22,7 @@ import java.nio.file.Path;
 @Mod(McBridge.MODID)
 public class McBridge {
     public static final String MODID = "mcbridge";
-    public static final String VERSION = "0.14.0";
+    public static final String VERSION = "0.14.1";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public McBridge() {
