@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
- * Client side of a mod upload: reads a jar from this computer, asks the player, and sends it to the
+ * Client side of a mod upload: reads a jar from this computer, asks the player if they want that, and sends it to the
  * server in pieces on its own thread. One upload at a time. Called from the HTTP thread.
  */
 final class ModSender {

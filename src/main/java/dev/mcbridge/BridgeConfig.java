@@ -9,7 +9,7 @@ import net.minecraftforge.common.ForgeConfigSpec;
 final class BridgeConfig {
     static final ForgeConfigSpec SPEC;
     static final ForgeConfigSpec CLIENT_SPEC;
-    static final ForgeConfigSpec.BooleanValue REQUIRE_APPROVAL;
+    static final ForgeConfigSpec.BooleanValue ASK_IN_GAME;
     static final ForgeConfigSpec.BooleanValue SETUP_CLAUDE;
     static final ForgeConfigSpec.BooleanValue ENABLED;
     static final ForgeConfigSpec.BooleanValue ALLOW_NON_OPS;
@@ -58,10 +58,10 @@ final class BridgeConfig {
         SPEC = b.build();
 
         ForgeConfigSpec.Builder c = new ForgeConfigSpec.Builder();
-        REQUIRE_APPROVAL = c.comment("Ask with a Yes/No screen before MC Bridge sends a cheat command or a chat message, changes",
-                        "or deletes a file on a server, uploads a mod to it or restarts it. false lets the AI do all of these at once, with your permissions,",
-                        "for example to run a bot.")
-                .define("requireApproval", true);
+        ASK_IN_GAME = c.comment("true shows a Yes/No screen in the game before MC Bridge sends a cheat command or a chat message,",
+                        "changes or deletes a file on a server, uploads a mod to it or restarts it. false lets the AI do",
+                        "these at once, with your permissions.")
+                .define("askInGame", false);
         SETUP_CLAUDE = c.comment("Add the MC Bridge MCP server to <instance>/.mcp.json (used by Claude Code) when the game",
                         "starts. false leaves that file alone.")
                 .define("setUpClaude", true);

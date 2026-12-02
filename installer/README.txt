@@ -83,18 +83,19 @@ What it can do to your game
 ---------------------------
   - Reading changes nothing. Highlight boxes show only on your screen.
   - PLAYER CONTROL: Claude can move and turn your character, use items, attack
-    and break blocks. There is NO Yes/No screen for this. Press Backspace in the
+    and break blocks. There is no Yes/No screen for this. Press Backspace in the
     game to stop it. Your character can get hurt. If your Claude app asks before
     using a tool, think before always allowing control_player.
-  - Commands: a short list of read-only commands is sent right away. Any other
-    command shows a Yes/No screen and is sent only if you click Yes.
-  - Chat messages also need your Yes.
-  - Changes to and deletion of server files, mod uploads and server restarts
-    (see below) also need your Yes.
-  - You can switch all of these screens off, for example to run a bot: set
-    "requireApproval = false" in <instance>\config\mcbridge-client.toml.
-    Claude then does these things at once, with your permissions. Limits on how
-    often commands and chat are sent still apply.
+  - COMMANDS, chat messages, changes to and deletion of server files, mod
+    uploads and server restarts (see below) happen at once. The mod does not
+    ask. Claude is told to be wary of anything that changes something and to
+    check with you in the chat when it is risky, but that is an instruction to
+    Claude, not a lock. If your Claude app asks before using a tool, think
+    before always allowing these.
+  - To get a Yes/No screen in the game before each of them, set
+    "askInGame = true" in <instance>\config\mcbridge-client.toml. A short list
+    of read-only commands is never asked about. Limits on how often commands and
+    chat are sent apply either way.
   - Commands run as you, with your server permissions. read_block_entity_full
     needs op.
   - Check that your server's rules allow this kind of mod. Automating your
@@ -122,8 +123,8 @@ Server mod upload (off by default)
   - WARNING: a mod can run any code on the server machine. Switch this on only
     if you trust every level 4 player, and whatever AI they connect, with that
     machine.
-  - Each upload shows a Yes/No screen to the player, unless they switched it
-    off. The server itself relies only on the permission check.
+  - The player is asked in the game only if they set askInGame. The server
+    itself relies only on the permission check.
   - Restart the server for the mod to load. Dependencies and versions are not
     checked, so a wrong jar can stop the server from starting.
   - A replaced jar is moved to <server>\mcbridge-backups\. A jar that provides a
@@ -146,9 +147,8 @@ Server file access (off by default)
     passwords. Whoever can change them can in effect run code on the server
     machine. Switch it on only if you trust every op at that level, and whatever
     AI they connect.
-  - Each change shows a Yes/No screen to the player making it, unless they
-    switched it off. That screen is part of their mod, so the server itself
-    relies only on the op check.
+  - The player making a change is asked in the game only if they set
+    askInGame, so the server itself relies only on the op check.
   - The old file is copied to <server>\mcbridge-backups\ first, and every file
     request that reaches the server is written to its log. Delete old backups
     yourself.
@@ -173,8 +173,7 @@ Server restart (off by default)
     it again: a Docker restart policy such as "unless-stopped" or "always" (not
     "on-failure"), a hosting panel, or a loop in the start script. Without that
     the server stays down.
-  - Everyone is disconnected, with no countdown. The player asking gets a Yes/No
-    screen unless they switched it off.
+  - Everyone is disconnected, with no countdown.
 
 Privacy
 -------

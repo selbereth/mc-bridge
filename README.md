@@ -20,7 +20,7 @@ Requirements: Windows, Minecraft 1.20.1 with Forge 47, and Claude Code or Claude
 Desktop.
 
 **Read [installer/README.txt](installer/README.txt) first.** It covers what the
-tools can do to your game (player control has no in-game approval), what is sent to
+tools can do to your game (op commands run without an in-game question), what is sent to
 Claude, the permissive defaults of the optional server mod, and the risks of its
 file access and mod upload.
 

@@ -18,9 +18,10 @@ import java.util.regex.Pattern;
 
 /**
  * Sends commands as the logged-in player and returns the chat replies. Known read-only commands are
- * sent directly. Every other command is treated as a cheat and is sent only after the player clicks
- * Yes on an in-game confirmation screen, unless the player set requireApproval = false in their client
- * config. No HTTP request can give that approval or change that setting.
+ * sent directly. Every other command is treated as a cheat. It is sent directly too, and it is the AI,
+ * told so by the tool description, that has to be careful with it, unless the player set askInGame =
+ * true in their client config: then it is sent only after they click Yes on an in-game confirmation
+ * screen. No HTTP request can give that approval or change that setting.
  */
 final class CommandRunner {
     /** Longest command the 1.20.1 command packet carries. */
@@ -38,7 +39,7 @@ final class CommandRunner {
     /** The buttons stay disabled this long, so a click already in progress cannot approve. */
     private static final int BUTTON_DELAY_TICKS = 30;
 
-    /** Command shapes sent without asking. Anything else needs approval in the game. */
+    /** Command shapes that are never asked about. Anything else counts as a cheat. */
     private static final Pattern READ_ONLY = Pattern.compile(
             "^(data get (block|entity|storage) \\S.*"
                     + "|execute (if|unless) \\S.*"
@@ -91,7 +92,7 @@ final class CommandRunner {
         try {
             checkRateLimit();
             boolean cheat = needsApproval(cmd);
-            boolean ask = cheat && BridgeConfig.REQUIRE_APPROVAL.get();
+            boolean ask = cheat && BridgeConfig.ASK_IN_GAME.get();
             if (ask) {
                 String refusal = askPlayer("MC Bridge: allow this cheat command?", "/" + cmd);
                 if (refusal != null) {
@@ -110,7 +111,7 @@ final class CommandRunner {
         }
     }
 
-    /** Sends a chat message as the player, after they approve it on screen if approval is on. */
+    /** Sends a chat message as the player, after they approve it on screen if askInGame is on. */
     static JsonObject chat(String raw) throws Exception {
         String message = validate(raw == null ? null : raw.trim());
         if (raw.trim().startsWith("/")) {
@@ -158,9 +159,9 @@ final class CommandRunner {
         }
     }
 
-    /** Like askPlayer, but approves at once if the player switched approval off. */
+    /** Like askPlayer, but approves at once unless the player asked to be asked in the game. */
     private static String ask(String title, String text) throws Exception {
-        return BridgeConfig.REQUIRE_APPROVAL.get() ? askPlayer(title, text) : null;
+        return BridgeConfig.ASK_IN_GAME.get() ? askPlayer(title, text) : null;
     }
 
     private static void checkRateLimit() {

@@ -25,8 +25,8 @@ import java.util.List;
  * The MCP server that Claude starts: newline-delimited JSON-RPC 2.0 on stdin and stdout (the MCP
  * stdio transport). It runs on its own, outside the game, from the copy of the mod jar that the mod
  * puts in the instance's mcbridge folder. It forwards tool calls to the mod's local HTTP endpoint and
- * reads some files of the instance itself. Unless the player switched approval off, the mod asks them
- * in the game before sending any command that is not on its read-only list.
+ * reads some files of the instance itself. Commands run with the player's permissions; the tool
+ * descriptions tell the model to be careful with those that change something.
  *
  * <p>The instance is found from where this jar lies; the MCBRIDGE_DIR environment variable (the
  * instance's mcbridge folder) overrides that.

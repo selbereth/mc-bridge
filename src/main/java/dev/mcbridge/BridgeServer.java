@@ -24,9 +24,9 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Supplier;
 
 /**
- * Local HTTP endpoint for the MCP bridge. Loopback only, bearer-token protected. Commands beyond
- * read-only ones, chat and server file changes need the player's approval in the game unless they
- * switched that off; /control moves the player without asking. The rest only reads.
+ * Local HTTP endpoint for the MCP bridge. Loopback only, bearer-token protected. Commands, chat,
+ * server file changes, mod uploads, restarts and /control act with the player's permissions without
+ * asking in the game, unless they switched that on (see {@link CommandRunner}; never for /control).
  * Every touch of game state is queued onto the client main thread.
  */
 public final class BridgeServer {
@@ -75,7 +75,7 @@ public final class BridgeServer {
         info.addProperty("port", port);
         info.addProperty("pid", ProcessHandle.current().pid());
         Files.writeString(dir.resolve("info.json"), info.toString(), StandardCharsets.UTF_8);
-        McBridge.LOGGER.info("MC Bridge listening on 127.0.0.1:{} (in-game approval: see mcbridge-client.toml). Create mcbridge/DISABLE to switch it off.", port);
+        McBridge.LOGGER.info("MC Bridge listening on 127.0.0.1:{} (in-game questions: see askInGame in mcbridge-client.toml). Create mcbridge/DISABLE to switch it off.", port);
     }
 
     private static String loadOrCreateToken(Path file) throws IOException {

@@ -49,8 +49,8 @@ final class ServerBridge {
     }
 
     /**
-     * A file operation. The server decides who may do it. Changes are also shown to the player, who
-     * must click Yes before they are sent, unless they switched approval off.
+     * A file operation. The server decides who may do it. If the player set askInGame, changes are
+     * shown to them and sent only when they click Yes.
      */
     static JsonObject file(String op, Map<String, String> q) throws Exception {
         if (!present()) return unavailable();
@@ -98,7 +98,7 @@ final class ServerBridge {
         return o;
     }
 
-    /** Stops the server so that its host starts it again. The server decides who may; the player approves. */
+    /** Stops the server so that its host starts it again. The server decides who may. */
     static JsonObject restart() throws Exception {
         if (!present()) return unavailable();
         JsonObject status = request("status", new JsonObject());

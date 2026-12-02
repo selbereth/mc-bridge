@@ -46,7 +46,7 @@ jobs:
 
           Requires Windows and Minecraft 1.20.1 with Forge 47. The jar alone is enough to install it.
 
-          Read \`README.txt\` in the zip first: player control has no in-game approval, and the
+          Read \`README.txt\` in the zip first: op commands and player control run without an in-game question, and the
           optional server mod is permissive by default.
           EOF
           # A re-run of the same build replaces its file instead of failing.
