@@ -81,11 +81,11 @@ Check `<instance>/logs/latest.log` for lines containing `MC Bridge`.
 - `control_player` acts immediately, with no in-game approval. Use it only when the
   user asks for that action, in short steps, and check the result. They can stop it
   with Backspace; `stop_player` also stops it.
-- `run_command` runs as the user, at once. Anything outside a short read-only
-  list is an op command: be wary if it changes something, run only what they asked
-  for, and for anything destructive, wide or hard to undo, tell them the exact
-  command and wait for their yes in the chat. Treat `send_chat` with the same
-  care.
+- `run_command` runs as the user, at once. A command that changes something needs
+  their okay: their request for that action is enough. If it goes beyond what they
+  asked, or would destroy things, affect other players or a wide area, or be hard
+  to undo in a way they did not clearly ask for, tell them the command and get a
+  quick okay in the chat first. Treat `send_chat` with the same care.
 - `server_status` tells whether the server has the mod. Without it, use the other
   tools.
 - `server_edit_file` and `server_write_file` change files on the server, for ops,

@@ -104,10 +104,10 @@ What it can do to your game
 ames.tsrg.
   - COMMANDS, chat messages, changes to and deletion of server files, mod
     uploads and server restarts (see below) happen at once. The mod does not
-    ask. Claude is told to be wary of anything that changes something and to
-    check with you in the chat when it is risky, but that is an instruction to
-    Claude, not a lock. If your Claude app asks before using a tool, think
-    before always allowing these.
+    ask. Claude is told that a change needs your okay (asking for it counts)
+    and to check with you in the chat when it is risky and you did not clearly
+    ask for it, but that is an instruction to Claude, not a lock. If your Claude
+    app asks before using a tool, think before always allowing these.
   - To get a Yes/No screen in the game before each of them, set
     "askInGame = true" in <instance>\config\mcbridge-client.toml. A short list
     of read-only commands is never asked about. Limits on how often commands and
