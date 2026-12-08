@@ -188,7 +188,8 @@ Server restart
     it again: a Docker restart policy such as "unless-stopped" or "always" (not
     "on-failure"), a hosting panel, or a loop in the start script. Without that
     the server stays down.
-  - Everyone is disconnected, with no countdown.
+  - Everyone is disconnected. If anyone besides you is on, they are warned in
+    chat 1 minute ahead, every 10 seconds after that, and each second from 10.
 
 Privacy
 -------

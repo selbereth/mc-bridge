@@ -146,7 +146,9 @@ final class BridgeNet {
             if (restart) audit(who, m.op(), m.args(), out);
             reply(player, m.id(), out);
             // After the reply, so that the player hears of it before being disconnected.
-            if (restart && out.get("ok").getAsBoolean()) player.server.halt(false);
+            if (restart && out.get("ok").getAsBoolean()) {
+                RestartCountdown.start(player.server, out.get("countdown_seconds").getAsInt());
+            }
         });
         ctx.setPacketHandled(true);
     }

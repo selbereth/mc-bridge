@@ -99,9 +99,16 @@ final class ServerApi {
         }
         if (!player.hasPermissions(4)) throw new IllegalArgumentException("restart needs permission level 4");
         if (ModUpload.busy()) throw new IllegalArgumentException("a mod upload is running: wait until it ends");
+        if (RestartCountdown.pending()) throw new IllegalArgumentException("a restart is already counting down");
+        boolean others = player.server.getPlayerList().getPlayers().stream()
+                .anyMatch(p -> !p.getUUID().equals(player.getUUID()));
         JsonObject o = new JsonObject();
         o.addProperty("restarting", true);
-        o.addProperty("note", "The server is saving and stopping. It comes back only if its host starts it again. "
+        o.addProperty("countdown_seconds", others ? RestartCountdown.SECONDS : 0);
+        o.addProperty("note", (others
+                ? "Other players are on: they are warned in chat, and the server saves and stops in 1 minute. "
+                : "The server is saving and stopping. ")
+                + "It comes back only if its host starts it again. "
                 + "Players are disconnected: wait a few minutes, then rejoin.");
         return o;
     }
@@ -128,6 +135,10 @@ final class ServerApi {
             }
             if (!mayUploadMods(player)) {
                 throw new IllegalArgumentException("mod upload needs permission level 4");
+            }
+            // The server would stop in the middle of it.
+            if (op.equals("upload_begin") && RestartCountdown.pending()) {
+                throw new IllegalArgumentException("a restart is counting down: upload after it");
             }
             return;
         }

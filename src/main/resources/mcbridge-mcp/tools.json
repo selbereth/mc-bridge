@@ -492,7 +492,7 @@
   },
   {
     "name": "server_restart",
-    "description": "Restart the dedicated SERVER: it saves and stops, and its host must start it again (MC Bridge cannot start it). Every player is disconnected. It happens at once. Call only when the user asks for a restart; otherwise propose it and wait for their yes in the chat. (If they set askInGame, a Yes/No screen in the game must also be clicked within 60s.) If the result says restarting=false, do not retry unless they ask. Afterwards the player has to rejoin; check with server_status. Needs the server mod and permission level 4.",
+    "description": "Restart the dedicated SERVER: it saves and stops, and its host must start it again (MC Bridge cannot start it). Every player is disconnected. If anyone else is on, the server first warns in chat and counts down for 1 minute; the result comes back at once with countdown_seconds, and the countdown cannot be cancelled from here. Alone, it restarts at once. Call only when the user asks for a restart; otherwise propose it and wait for their yes in the chat. (If they set askInGame, a Yes/No screen in the game must also be clicked within 60s.) If the result says restarting=false, do not retry unless they ask. Afterwards the player has to rejoin; check with server_status. Needs the server mod and permission level 4.",
     "inputSchema": {
       "type": "object",
       "properties": {}

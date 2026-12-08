@@ -2,6 +2,7 @@ package dev.mcbridge;
 
 import com.mojang.logging.LogUtils;
 import dev.mcbridge.mcp.McpSetup;
+import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -22,11 +23,12 @@ import java.nio.file.Path;
 @Mod(McBridge.MODID)
 public class McBridge {
     public static final String MODID = "mcbridge";
-    public static final String VERSION = "0.15.0";
+    public static final String VERSION = "0.16.0";
     public static final Logger LOGGER = LogUtils.getLogger();
 
     public McBridge() {
         BridgeNet.register();
+        MinecraftForge.EVENT_BUS.addListener(RestartCountdown::onServerTick);
         ModLoadingContext.get().registerConfig(ModConfig.Type.SERVER, BridgeConfig.SPEC);
         ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, BridgeConfig.CLIENT_SPEC);
         // This event only fires on a client, so client classes are never touched on a server.
